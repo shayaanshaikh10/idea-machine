@@ -1,21 +1,38 @@
 # Idea Machine
 
-Idea Machine is a lightweight web app for an AI film and music studio. Enter a song or film topic, pick your content type and tone, and get 5 YouTube title ideas, 1 ready-to-paste description, and 10–15 hashtags in seconds.
+Idea Machine is a lightweight web app for an AI film and music studio. Enter a song or film topic, pick your content type and tone, and get 5 YouTube title ideas, 1 ready-to-paste description, and 10–15 hashtags in a minimal Apple-inspired light-mode UI.
 
 > **[Screenshot Placeholder]**
-> _Add a screenshot of the running Streamlit app here (for example: `![Idea Machine Screenshot](docs/screenshot.png)`)._
+> _Add a screenshot of the running web app here (for example: `![Idea Machine Screenshot](docs/screenshot.png)`)._
 
 ## Features
 
-- **Fast metadata pack**: Generates 5 YouTube titles (under 70 characters), 1 ready-to-paste description with a strong 2-line hook, and 10–15 broad + niche hashtags.
+- **Minimal Apple-inspired light UI**: Clean off-white canvas (`#F5F5F7`), crisp elevated cards, frosted top bar, and system San Francisco typography—no frontend build step required.
+- **Fast metadata pack**: Generates 5 YouTube titles (with character-count badges, target < 70 chars), 1 ready-to-paste description with a strong 2-line hook, and 10–15 broad + niche hashtags.
 - **Content types**: Supports **Song**, **Short film**, and **Music video**.
-- **Tone presets**: Switch between **Cinematic**, **Chill**, **Hype**, **Mysterious**, and **Emotional**.
-- **Studio profile sidebar**: Save your studio name, YouTube/Spotify/Instagram links, and default credits so they automatically append to every description.
-- **Regenerate titles only**: Refresh just the 5 titles without losing or regenerating your description and hashtags.
-- **One-click copy**: Every output section renders in a copyable `st.code` block.
+- **Tone presets**: Segmented control for **Cinematic**, **Chill**, **Hype**, **Mysterious**, and **Emotional**.
+- **Studio profile drawer**: Save your studio name, YouTube/Spotify/Instagram links, and default credits in your browser (`localStorage`) so they automatically append to every description.
+- **Regenerate titles only**: Refresh just the 5 titles without regenerating your description or hashtags.
+- **One-click copy**: Dedicated Copy buttons for Titles, Description, and Hashtags.
 - **Structured JSON + retry**: Requests structured JSON from Gemini and retries once automatically if formatting breaks.
-- **Session history**: Keeps your last 5 generations in `st.session_state` so you can revisit or reload them anytime.
-- **Friendly error handling**: Clear messages for missing API keys, empty topics, rate limits, or API issues (no raw tracebacks).
+- **Session history**: Keeps your last 5 generations in `sessionStorage` so you can revisit or reload them anytime.
+- **Friendly error handling**: Clear inline alerts for missing API keys, empty topics, rate limits, or API issues (no raw tracebacks).
+
+## Project structure
+
+```text
+idea-machine/
+  app.py              # FastAPI server and API endpoints
+  generator.py        # Gemini prompts, API calls, JSON parsing + retry
+  static/
+    index.html        # Minimal semantic HTML5 UI
+    style.css         # Apple-inspired light-mode styling
+    app.js            # Vanilla JS fetch, clipboard, studio profile & history
+  requirements.txt
+  .env.example
+  .gitignore
+  README.md
+```
 
 ## How to run locally
 
@@ -63,8 +80,9 @@ Idea Machine is a lightweight web app for an AI film and music studio. Enter a s
 5. **Start the app**
 
    ```bash
-   streamlit run app.py
+   uvicorn app:app --reload
    ```
+   *(Or run `python app.py` directly, then open `http://127.0.0.1:8000` in your browser.)*
 
 ## How to get a free Gemini API key
 
@@ -73,26 +91,26 @@ Idea Machine is a lightweight web app for an AI film and music studio. Enter a s
 3. Click **Get API key** → **Create API key**.
 4. Copy the generated key and paste it into your local `.env` file (never commit `.env` to GitHub).
 
-## How to deploy on Streamlit Community Cloud
+## How to deploy
 
-1. Push this project to a public (or private) GitHub repository. Make sure `.env` is ignored by `.gitignore`.
-2. Go to [share.streamlit.io](https://share.streamlit.io/) and sign in with GitHub.
-3. Click **Create app** → select your repository, branch (`main`), and main file path (`app.py`).
-4. Open **Advanced settings** → **Secrets** and add:
+Because Idea Machine is a standard FastAPI app with static files, you can deploy it on any Python host such as **Render**, **Railway**, or **Fly.io**:
 
-   ```toml
-   GEMINI_API_KEY = "your_real_gemini_api_key"
-   GEMINI_MODEL = "gemini-3.5-flash"
+1. Push this project to a GitHub repository (make sure `.env` is ignored by `.gitignore`).
+2. Create a new Web Service connected to your repo.
+3. Set the build command to:
+   ```bash
+   pip install -r requirements.txt
    ```
-
-5. Click **Deploy**. Streamlit Community Cloud will install `requirements.txt` and launch the app.
+4. Set the start command to:
+   ```bash
+   uvicorn app:app --host 0.0.0.0 --port $PORT
+   ```
+5. Add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL=gemini-3.5-flash`) in your host's Environment Variables settings.
 
 ## How I built it
 
-- **Tools used**: Python 3.10+, [Streamlit](https://streamlit.io/) for the UI, the official [`google-genai`](https://pypi.org/project/google-genai/) SDK (`gemini-3.5-flash` default), `pydantic` (included with the SDK) for JSON schema validation, and `python-dotenv` for local environment variables.
-- **Approach**: I split the project into two focused files so the code stays easy to read and maintain:
-  - `generator.py` handles the YouTube strategist system prompt, Gemini API calls, structured JSON validation with a 1-retry fallback, studio footer formatting, and friendly `IdeaGeneratorError` messages.
-  - `app.py` handles the Streamlit interface, sidebar studio profile, copyable `st.code` output blocks, title-only regeneration, and `st.session_state` history for the last 5 generations.
+- **Tools used**: Python 3.10+, [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/), vanilla HTML/CSS/JavaScript, the official [`google-genai`](https://pypi.org/project/google-genai/) SDK (`gemini-3.5-flash` default), `pydantic` for JSON schema validation, and `python-dotenv`.
+- **Approach**: I kept the backend AI logic cleanly isolated inside `generator.py`, exposed lightweight JSON endpoints in `app.py`, and built a distraction-free light-mode interface in `static/` inspired by Apple design principles—subtle surface contrast, system typography, segmented controls, and zero frontend build tooling.
 
 ## What I'd add next
 
@@ -100,4 +118,4 @@ Idea Machine is a lightweight web app for an AI film and music studio. Enter a s
 - **Multi-platform output**: Adapt captions and hashtags for Instagram Reels, TikTok, and YouTube Shorts in one click.
 - **Export to `.txt` / Markdown**: Download the full release pack as a single text file for upload checklists.
 - **A/B title scoring**: Ask Gemini to score each title for curiosity, clarity, and searchability with quick improvement tips.
-- **Saved studio presets**: Persist the sidebar studio profile to a local JSON file or browser storage across sessions.
+- **Keyboard shortcuts & click-to-copy per title**: Click any individual title row to copy just that title.

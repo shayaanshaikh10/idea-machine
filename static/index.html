@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Idea Machine — YouTube Studio Assistant</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Frosted Apple-style top navigation bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Idea Machine</span>
+        <span class="brand-tag">Studio</span>
+      </div>
+
+      <button
+        type="button"
+        id="open-studio-btn"
+        class="ghost-pill-btn"
+        aria-haspopup="dialog"
+        aria-controls="studio-drawer"
+      >
+        <span>Studio Profile</span>
+        <span id="studio-active-dot" class="status-dot hidden" title="Profile configured"></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Minimal Hero -->
+    <section class="hero">
+      <h1>Craft your next upload.</h1>
+      <p>
+        Turn a song or film idea into 5 YouTube titles, a ready-to-paste description, and 10–15 hashtags.
+      </p>
+    </section>
+
+    <!-- API Key Warning (shown only when .env key is missing) -->
+    <div id="api-key-banner" class="banner banner-warning hidden" role="status">
+      <strong>API key not configured.</strong>
+      <span>Add <code>GEMINI_API_KEY</code> to your <code>.env</code> file and restart the server before generating.</span>
+    </div>
+
+    <!-- Input Composer Card -->
+    <section class="card composer-card" aria-label="Idea generator form">
+      <form id="idea-form" novalidate>
+        <div class="field">
+          <label for="topic-input" class="field-label">Song or film topic</label>
+          <textarea
+            id="topic-input"
+            name="topic"
+            rows="2"
+            placeholder="e.g. a lo-fi song about monsoon nights"
+            required
+          ></textarea>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label for="content-type-select" class="field-label">Content type</label>
+            <div class="select-wrap">
+              <select id="content-type-select" name="content_type">
+                <option value="Song">Song</option>
+                <option value="Short film">Short film</option>
+                <option value="Music video">Music video</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="tone-label">Tone preset</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="tone-label" id="tone-group">
+              <button type="button" class="seg-btn active" data-tone="Cinematic" role="radio" aria-checked="true">Cinematic</button>
+              <button type="button" class="seg-btn" data-tone="Chill" role="radio" aria-checked="false">Chill</button>
+              <button type="button" class="seg-btn" data-tone="Hype" role="radio" aria-checked="false">Hype</button>
+              <button type="button" class="seg-btn" data-tone="Mysterious" role="radio" aria-checked="false">Mysterious</button>
+              <button type="button" class="seg-btn" data-tone="Emotional" role="radio" aria-checked="false">Emotional</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="composer-actions">
+          <span class="hint">Tip: Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to generate</span>
+          <button type="submit" id="generate-btn" class="primary-btn">
+            <span class="spinner hidden" id="generate-spinner" aria-hidden="true"></span>
+            <span id="generate-btn-text">Generate</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Friendly Error Alert -->
+    <div id="error-banner" class="banner banner-error hidden" role="alert"></div>
+
+    <!-- Generated Results -->
+    <section id="results-section" class="results hidden" aria-live="polite">
+      <div class="results-meta" id="results-meta"></div>
+
+      <!-- Titles Card -->
+      <article class="card output-card">
+        <div class="card-header">
+          <div>
+            <h2>Titles</h2>
+            <p class="card-subtitle">5 varied ideas, kept concise for YouTube (&lt; 70 characters)</p>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="regen-titles-btn" class="secondary-btn">
+              <span class="spinner spinner-dark hidden" id="regen-spinner" aria-hidden="true"></span>
+              <span id="regen-btn-text">Regenerate titles</span>
+            </button>
+            <button type="button" class="copy-btn" data-copy-target="titles">Copy</button>
+          </div>
+        </div>
+        <ul id="titles-list" class="titles-list"></ul>
+      </article>
+
+      <!-- Description Card -->
+      <article class="card output-card">
+        <div class="card-header">
+          <div>
+            <h2>Description</h2>
+            <p class="card-subtitle">Strong 2-line opening hook, story context, and your studio footer</p>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="copy-btn" data-copy-target="description">Copy</button>
+          </div>
+        </div>
+        <pre id="description-output" class="code-surface"></pre>
+      </article>
+
+      <!-- Hashtags Card -->
+      <article class="card output-card">
+        <div class="card-header">
+          <div>
+            <h2>Hashtags</h2>
+            <p class="card-subtitle" id="hashtags-count">Ready-to-paste discovery tags</p>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="copy-btn" data-copy-target="hashtags">Copy</button>
+          </div>
+        </div>
+        <pre id="hashtags-output" class="code-surface hashtags-surface"></pre>
+      </article>
+    </section>
+
+    <!-- Session History (Last 5) -->
+    <section id="history-section" class="history-section hidden" aria-label="Recent session history">
+      <div class="history-header">
+        <h2>Recent history</h2>
+        <span class="card-subtitle">Last 5 generations in this session</span>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </main>
+
+  <!-- Studio Profile Slide-Over Sheet -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside
+    id="studio-drawer"
+    class="drawer hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="studio-drawer-title"
+  >
+    <div class="drawer-header">
+      <div>
+        <h2 id="studio-drawer-title">Studio Profile</h2>
+        <p class="card-subtitle">Saved in your browser and appended to every description.</p>
+      </div>
+      <button type="button" id="close-studio-btn" class="icon-close-btn" aria-label="Close studio profile">
+        ✕
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="field">
+        <label for="studio-name" class="field-label">Studio name</label>
+        <input type="text" id="studio-name" placeholder="e.g. Moonshot AI Studio" />
+      </div>
+      <div class="field">
+        <label for="studio-youtube" class="field-label">YouTube link</label>
+        <input type="url" id="studio-youtube" placeholder="https://youtube.com/@yourstudio" />
+      </div>
+      <div class="field">
+        <label for="studio-spotify" class="field-label">Spotify link</label>
+        <input type="url" id="studio-spotify" placeholder="https://open.spotify.com/artist/..." />
+      </div>
+      <div class="field">
+        <label for="studio-instagram" class="field-label">Instagram link</label>
+        <input type="url" id="studio-instagram" placeholder="https://instagram.com/yourstudio" />
+      </div>
+      <div class="field">
+        <label for="studio-credits" class="field-label">Default credits</label>
+        <textarea id="studio-credits" rows="3" placeholder="Music & visuals by ..."></textarea>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" id="clear-studio-btn" class="secondary-btn">Clear</button>
+      <button type="button" id="done-studio-btn" class="primary-btn">Done</button>
+    </div>
+  </aside>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

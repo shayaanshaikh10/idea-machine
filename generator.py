@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
@@ -40,7 +42,7 @@ Follow these rules strictly:
    - Do NOT invent fake URLs or fake credits. Studio links and credits are appended separately.
 
 3. Hashtags:
-   - Return between 10 and 15 hashtags.
+   - Return an array of 10 to 15 SEPARATE hashtag strings (aim for 12). Never return fewer than 10 hashtags.
    - Mix broad discovery tags (like #AIMusic or #ShortFilm) with specific niche tags.
    - Every hashtag must start with # and contain NO spaces.
 
@@ -151,20 +153,24 @@ def _clean_titles(raw_titles: list[str]) -> list[str]:
 
 
 def _clean_hashtags(raw_hashtags: list[str]) -> list[str]:
-    """Ensure every hashtag starts with # and contains no spaces."""
+    """Split grouped tags if needed, ensure # prefix, and remove duplicates/spaces."""
     cleaned: list[str] = []
     seen: set[str] = set()
 
-    for tag in raw_hashtags:
-        normalized = tag.strip().replace(" ", "")
-        if not normalized:
-            continue
-        if not normalized.startswith("#"):
-            normalized = f"#{normalized}"
-        lower_tag = normalized.lower()
-        if lower_tag not in seen:
-            seen.add(lower_tag)
-            cleaned.append(normalized)
+    for raw_item in raw_hashtags:
+        # Split on whitespace or commas in case multiple tags were put in one string.
+        for part in re.split(r"[\s,]+", (raw_item or "").strip()):
+            normalized = part.strip()
+            if not normalized:
+                continue
+            if not normalized.startswith("#"):
+                normalized = f"#{normalized}"
+            if len(normalized) <= 1:
+                continue
+            lower_tag = normalized.lower()
+            if lower_tag not in seen:
+                seen.add(lower_tag)
+                cleaned.append(normalized)
 
     return cleaned[:15]
 
@@ -174,12 +180,20 @@ def _call_gemini_json(
     schema: type[BaseModel],
     api_key: str,
     model_name: str,
+    validator: Callable[[BaseModel], None] | None = None,
 ) -> BaseModel:
-    """Call Gemini asking for structured JSON, retrying once if parsing fails."""
+    """Call Gemini asking for structured JSON, retrying once if parsing/validation fails."""
     client = genai.Client(api_key=api_key)
 
     last_parse_error: Exception | None = None
-    # Try at most twice: initial request + 1 retry if JSON parsing/validation fails.
+    # Disable thinking tokens on Flash models so studio generations return in ~2-3s.
+    thinking_config = (
+        types.ThinkingConfig(thinking_budget=0)
+        if "flash" in model_name.lower()
+        else None
+    )
+
+    # Try at most twice: initial request + 1 retry if JSON parsing or content rules fail.
     for _attempt in range(2):
         try:
             response = client.models.generate_content(
@@ -190,6 +204,7 @@ def _call_gemini_json(
                     response_mime_type="application/json",
                     response_schema=schema,
                     temperature=0.8,
+                    thinking_config=thinking_config,
                 ),
             )
         except genai_errors.APIError as err:
@@ -206,13 +221,16 @@ def _call_gemini_json(
 
         try:
             data = json.loads(raw_text)
-            return schema.model_validate(data)
-        except (json.JSONDecodeError, ValidationError, TypeError) as err:
+            parsed = schema.model_validate(data)
+            if validator is not None:
+                validator(parsed)
+            return parsed
+        except (json.JSONDecodeError, ValidationError, TypeError, ValueError) as err:
             last_parse_error = err
             continue
 
     raise IdeaGeneratorError(
-        "Gemini returned an unexpected format twice in a row. Please click Generate again."
+        "Gemini returned an unexpected or incomplete format twice in a row. Please click Generate again."
     ) from last_parse_error
 
 
@@ -231,10 +249,10 @@ def _friendly_api_error(err: genai_errors.APIError) -> str:
             "The configured Gemini model was not found or is retired. "
             "Check `GEMINI_MODEL` or reset it to `gemini-3.5-flash`."
         )
-    if code == 503:
+    if code in (503, 504):
         return (
-            "The Gemini model is temporarily experiencing high demand. "
-            "Please wait a few seconds and try again."
+            "The Gemini model is temporarily busy or took too long to respond. "
+            "Please try again in a moment."
         )
     if code == 400:
         return "Gemini rejected the request. Try rephrasing your topic or checking your settings."
@@ -270,16 +288,26 @@ def generate_idea_pack(
         f"Tone preset: {clean_tone}\n"
         f"Topic / creative brief: {clean_topic}\n\n"
         "Generate:\n"
-        "- 5 varied YouTube titles (each strictly under 70 characters, matching the tone)\n"
+        "- Exactly 5 varied YouTube titles (each strictly under 70 characters, matching the tone)\n"
         "- 1 YouTube description body (2 strong opening hook lines + 1 short story/context paragraph)\n"
-        "- 10 to 15 hashtags (mix of broad and niche, no spaces, starting with #)"
+        "- 12 hashtags (at least 10 and at most 15 separate items in the hashtags list, mix of broad and niche, no spaces, starting with #)"
     )
+
+    def _validate_idea_pack(parsed_item: BaseModel) -> None:
+        assert isinstance(parsed_item, _IdeaSchema)
+        if len(_clean_titles(parsed_item.titles)) < 5:
+            raise ValueError("Expected 5 titles.")
+        if not parsed_item.description.strip():
+            raise ValueError("Expected a non-empty description.")
+        if len(_clean_hashtags(parsed_item.hashtags)) < 10:
+            raise ValueError("Expected at least 10 hashtags.")
 
     parsed = _call_gemini_json(
         prompt=user_prompt,
         schema=_IdeaSchema,
         api_key=resolved_key,
         model_name=resolved_model,
+        validator=_validate_idea_pack,
     )
     assert isinstance(parsed, _IdeaSchema)
 
@@ -330,11 +358,17 @@ def regenerate_titles(
         "no clickbait lies, no ALL CAPS spam)."
     )
 
+    def _validate_titles(parsed_item: BaseModel) -> None:
+        assert isinstance(parsed_item, _TitlesSchema)
+        if len(_clean_titles(parsed_item.titles)) < 5:
+            raise ValueError("Expected 5 titles.")
+
     parsed = _call_gemini_json(
         prompt=user_prompt,
         schema=_TitlesSchema,
         api_key=resolved_key,
         model_name=resolved_model,
+        validator=_validate_titles,
     )
     assert isinstance(parsed, _TitlesSchema)
 
