@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field, ValidationError
 # Load environment variables from a local .env file (if one exists).
 load_dotenv()
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash"
 CONTENT_TYPES = ["Song", "Short film", "Music video"]
 TONE_PRESETS = ["Cinematic", "Chill", "Hype", "Mysterious", "Emotional"]
 
@@ -228,8 +228,13 @@ def _friendly_api_error(err: genai_errors.APIError) -> str:
         return "Gemini rate limit or quota reached. Wait a few seconds and try again."
     if code == 404:
         return (
-            "The configured Gemini model was not found. "
-            "Check `GEMINI_MODEL` or reset it to `gemini-2.5-flash`."
+            "The configured Gemini model was not found or is retired. "
+            "Check `GEMINI_MODEL` or reset it to `gemini-3.5-flash`."
+        )
+    if code == 503:
+        return (
+            "The Gemini model is temporarily experiencing high demand. "
+            "Please wait a few seconds and try again."
         )
     if code == 400:
         return "Gemini rejected the request. Try rephrasing your topic or checking your settings."

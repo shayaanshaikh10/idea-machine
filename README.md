@@ -57,7 +57,7 @@ Idea Machine is a lightweight web app for an AI film and music studio. Enter a s
    Inside `.env`:
    ```env
    GEMINI_API_KEY=your_key_here
-   GEMINI_MODEL=gemini-2.5-flash
+   GEMINI_MODEL=gemini-3.5-flash
    ```
 
 5. **Start the app**
@@ -82,14 +82,14 @@ Idea Machine is a lightweight web app for an AI film and music studio. Enter a s
 
    ```toml
    GEMINI_API_KEY = "your_real_gemini_api_key"
-   GEMINI_MODEL = "gemini-2.5-flash"
+   GEMINI_MODEL = "gemini-3.5-flash"
    ```
 
 5. Click **Deploy**. Streamlit Community Cloud will install `requirements.txt` and launch the app.
 
 ## How I built it
 
-- **Tools used**: Python 3.10+, [Streamlit](https://streamlit.io/) for the UI, the official [`google-genai`](https://pypi.org/project/google-genai/) SDK (`gemini-2.5-flash` default), `pydantic` (included with the SDK) for JSON schema validation, and `python-dotenv` for local environment variables.
+- **Tools used**: Python 3.10+, [Streamlit](https://streamlit.io/) for the UI, the official [`google-genai`](https://pypi.org/project/google-genai/) SDK (`gemini-3.5-flash` default), `pydantic` (included with the SDK) for JSON schema validation, and `python-dotenv` for local environment variables.
 - **Approach**: I split the project into two focused files so the code stays easy to read and maintain:
   - `generator.py` handles the YouTube strategist system prompt, Gemini API calls, structured JSON validation with a 1-retry fallback, studio footer formatting, and friendly `IdeaGeneratorError` messages.
   - `app.py` handles the Streamlit interface, sidebar studio profile, copyable `st.code` output blocks, title-only regeneration, and `st.session_state` history for the last 5 generations.
