@@ -2,8 +2,7 @@
 
 Idea Machine is a lightweight web app for an AI film and music studio. Enter a song or film topic, pick your content type and tone, and get 5 YouTube title ideas, 1 ready-to-paste description, and 10–15 hashtags in a minimal Apple-inspired light-mode UI.
 
-> **[Screenshot Placeholder]**
-> _Add a screenshot of the running web app here (for example: `![Idea Machine Screenshot](docs/screenshot.png)`)._
+![Idea Machine Screenshot](docs/screenshot.png)
 
 ## Features
 
