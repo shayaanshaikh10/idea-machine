@@ -5,6 +5,7 @@ const HISTORY_STORAGE_KEY = "idea_machine_history_v1";
 const MAX_HISTORY = 5;
 
 const state = {
+  selectedContentType: "Song",
   selectedTone: "Cinematic",
   currentResult: null,
   history: [],
@@ -13,8 +14,9 @@ const state = {
 // Grab DOM elements once
 const form = document.getElementById("idea-form");
 const topicInput = document.getElementById("topic-input");
-const contentTypeSelect = document.getElementById("content-type-select");
-const toneButtons = document.querySelectorAll(".seg-btn");
+const contentTypeButtons = document.querySelectorAll("#content-type-group .seg-btn");
+const toneButtons = document.querySelectorAll("#tone-group .chip-btn");
+const loadingShimmer = document.getElementById("loading-shimmer");
 
 const generateBtn = document.getElementById("generate-btn");
 const generateSpinner = document.getElementById("generate-spinner");
@@ -70,6 +72,10 @@ function setGenerating(isLoading) {
   generateBtn.disabled = isLoading;
   generateSpinner.classList.toggle("hidden", !isLoading);
   generateBtnText.textContent = isLoading ? "Generating..." : "Generate";
+  loadingShimmer.classList.toggle("hidden", !isLoading);
+  if (isLoading) {
+    resultsSection.classList.add("hidden");
+  }
 }
 
 function setRegenerating(isLoading) {
@@ -244,7 +250,7 @@ async function handleGenerate(event) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         topic,
-        content_type: contentTypeSelect.value,
+        content_type: state.selectedContentType,
         tone: state.selectedTone,
         studio: getStudioProfile(),
       }),
@@ -319,7 +325,7 @@ async function copySection(target, button) {
   try {
     await navigator.clipboard.writeText(text);
     const original = button.textContent;
-    button.textContent = "Copied";
+    button.textContent = "Copied ✓";
     button.classList.add("copied");
     setTimeout(() => {
       button.textContent = original;
@@ -359,6 +365,18 @@ topicInput.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     form.requestSubmit();
   }
+});
+
+contentTypeButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    contentTypeButtons.forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-checked", "false");
+    });
+    btn.classList.add("active");
+    btn.setAttribute("aria-checked", "true");
+    state.selectedContentType = btn.dataset.type;
+  });
 });
 
 toneButtons.forEach((btn) => {

@@ -58,26 +58,24 @@
           ></textarea>
         </div>
 
-        <div class="controls-grid">
+        <div class="controls-stack">
           <div class="field">
-            <label for="content-type-select" class="field-label">Content type</label>
-            <div class="select-wrap">
-              <select id="content-type-select" name="content_type">
-                <option value="Song">Song</option>
-                <option value="Short film">Short film</option>
-                <option value="Music video">Music video</option>
-              </select>
+            <span class="field-label" id="content-type-label">Content type</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="content-type-label" id="content-type-group">
+              <button type="button" class="seg-btn active" data-type="Song" role="radio" aria-checked="true">Song</button>
+              <button type="button" class="seg-btn" data-type="Short film" role="radio" aria-checked="false">Short film</button>
+              <button type="button" class="seg-btn" data-type="Music video" role="radio" aria-checked="false">Music video</button>
             </div>
           </div>
 
           <div class="field">
-            <span class="field-label" id="tone-label">Tone preset</span>
-            <div class="segmented" role="radiogroup" aria-labelledby="tone-label" id="tone-group">
-              <button type="button" class="seg-btn active" data-tone="Cinematic" role="radio" aria-checked="true">Cinematic</button>
-              <button type="button" class="seg-btn" data-tone="Chill" role="radio" aria-checked="false">Chill</button>
-              <button type="button" class="seg-btn" data-tone="Hype" role="radio" aria-checked="false">Hype</button>
-              <button type="button" class="seg-btn" data-tone="Mysterious" role="radio" aria-checked="false">Mysterious</button>
-              <button type="button" class="seg-btn" data-tone="Emotional" role="radio" aria-checked="false">Emotional</button>
+            <span class="field-label" id="tone-label">Tone</span>
+            <div class="pill-chips" role="radiogroup" aria-labelledby="tone-label" id="tone-group">
+              <button type="button" class="chip-btn active" data-tone="Cinematic" role="radio" aria-checked="true">Cinematic</button>
+              <button type="button" class="chip-btn" data-tone="Chill" role="radio" aria-checked="false">Chill</button>
+              <button type="button" class="chip-btn" data-tone="Hype" role="radio" aria-checked="false">Hype</button>
+              <button type="button" class="chip-btn" data-tone="Mysterious" role="radio" aria-checked="false">Mysterious</button>
+              <button type="button" class="chip-btn" data-tone="Emotional" role="radio" aria-checked="false">Emotional</button>
             </div>
           </div>
         </div>
@@ -94,6 +92,21 @@
 
     <!-- Friendly Error Alert -->
     <div id="error-banner" class="banner banner-error hidden" role="alert"></div>
+
+    <!-- Soft Loading Shimmer -->
+    <section id="loading-shimmer" class="results hidden" aria-hidden="true">
+      <div class="card shimmer-card">
+        <div class="shimmer-line shimmer-title"></div>
+        <div class="shimmer-line"></div>
+        <div class="shimmer-line"></div>
+        <div class="shimmer-line short"></div>
+      </div>
+      <div class="card shimmer-card">
+        <div class="shimmer-line shimmer-title"></div>
+        <div class="shimmer-line"></div>
+        <div class="shimmer-line short"></div>
+      </div>
+    </section>
 
     <!-- Generated Results -->
     <section id="results-section" class="results hidden" aria-live="polite">
